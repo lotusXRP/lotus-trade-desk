@@ -1,53 +1,125 @@
-const pairs = [
-  { symbol: "$SOL", icon: "S", chain: "SOL", price: 184.27, change: 4.82, volume: "$18.42M", high: "$186.91", low: "$175.20", vwap: "$181.44", contract: "So11111111111111111111111111111111111111112", score: 92 },
-  { symbol: "$JUP", icon: "J", chain: "SOL", price: 1.184, change: 8.16, volume: "$9.81M", high: "$1.21", low: "$1.07", vwap: "$1.14", contract: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", score: 88 },
-  { symbol: "$WIF", icon: "W", chain: "SOL", price: 2.846, change: 6.04, volume: "$12.55M", high: "$2.91", low: "$2.61", vwap: "$2.74", contract: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", score: 84 },
-  { symbol: "$BONK", icon: "B", chain: "SOL", price: 0.0000324, change: 3.72, volume: "$7.22M", high: "$0.000033", low: "$0.000030", vwap: "$0.000031", contract: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6jwM1wSfcg2g", score: 79 },
-  { symbol: "$PYTH", icon: "P", chain: "SOL", price: 0.428, change: 2.31, volume: "$4.38M", high: "$0.441", low: "$0.405", vwap: "$0.419", contract: "HZ1JovNiVvGrGNiiYvEozEVgGap3Zw8B9wE9V7aR", score: 91 }
+const demoPairs = [
+  { symbol: "$SOL", icon: "S", chain: "SOL", price: 184.27, change: 4.82, volume: "$18.42M", high: "$186.91", low: "$175.20", vwap: "$181.44", contract: "So11111111111111111111111111111111111111112" },
+  { symbol: "$JUP", icon: "J", chain: "SOL", price: 1.184, change: 8.16, volume: "$9.81M", high: "$1.21", low: "$1.07", vwap: "$1.14", contract: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" },
+  { symbol: "$WIF", icon: "W", chain: "SOL", price: 2.846, change: 6.04, volume: "$12.55M", high: "$2.91", low: "$2.61", vwap: "$2.74", contract: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm" },
+  { symbol: "$BONK", icon: "B", chain: "SOL", price: 0.0000324, change: 3.72, volume: "$7.22M", high: "$0.000033", low: "$0.000030", vwap: "$0.000031", contract: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6jwM1wSfcg2g" },
+  { symbol: "$PYTH", icon: "P", chain: "SOL", price: 0.428, change: 2.31, volume: "$4.38M", high: "$0.441", low: "$0.405", vwap: "$0.419", contract: "HZ1JovNiVvGrGNiiYvEozEVgGap3Zw8B9wE9V7aR" }
 ];
 
+let pairs = demoPairs;
 let selectedPair = pairs[0];
-let positionSize = 620.41;
-let positionOpen = false;
-let fillCount = 0;
-let equity = 24816.42;
+let backendAuthenticated = false;
+let backendState = null;
+let liveMarket = false;
 
 function formatPrice(price) {
-  if (price < 0.001) return "$" + price.toFixed(7);
-  if (price < 10) return "$" + price.toFixed(3);
-  return "$" + price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const value = Number(price);
+  if (!Number.isFinite(value)) return "—";
+  if (value < 0.001) return "$" + value.toFixed(7);
+  if (value < 10) return "$" + value.toFixed(3);
+  return "$" + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatMoney(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  return number < 0
+    ? `-$${Math.abs(number).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : `$${number.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function getAddress(pair) {
+  return pair.address || pair.contract || "";
+}
+
+function getPrice(pair) {
+  return Number(pair.priceUsd ?? pair.price);
+}
+
+function getChange(pair) {
+  return Number(pair.change5m ?? pair.change ?? 0);
 }
 
 function renderPairs() {
   const list = document.getElementById("pairList");
-  list.innerHTML = pairs.map((pair, index) => `
-    <button class="pair ${pair.symbol === selectedPair.symbol ? "active" : ""}" data-index="${index}">
-      <div class="mini-icon">${pair.icon}</div>
-      <div class="pair-main"><strong>${pair.symbol}</strong><span>${pair.chain} · 24h</span></div>
-      <div class="pair-price"><strong>${formatPrice(pair.price)}</strong><span class="positive">+${pair.change.toFixed(2)}%</span></div>
-    </button>
-  `).join("");
-  list.querySelectorAll(".pair").forEach(button => {
-    button.addEventListener("click", () => selectPair(pairs[Number(button.dataset.index)]));
+  list.replaceChildren();
+  pairs.forEach((pair, index) => {
+    const button = document.createElement("button");
+    button.className = `pair ${pair === selectedPair ? "active" : ""}`;
+    button.type = "button";
+    button.dataset.index = String(index);
+
+    const icon = document.createElement("div");
+    icon.className = "mini-icon";
+    icon.textContent = String(pair.symbol || "?").replace("$", "").slice(0, 1);
+
+    const main = document.createElement("div");
+    main.className = "pair-main";
+    const symbol = document.createElement("strong");
+    symbol.textContent = pair.symbol;
+    const chain = document.createElement("span");
+    chain.textContent = `${pair.chain || "SOL"} · ${liveMarket ? "5m" : "DEMO"}`;
+    main.append(symbol, chain);
+
+    const stats = document.createElement("div");
+    stats.className = "pair-price";
+    const price = document.createElement("strong");
+    price.textContent = formatPrice(getPrice(pair));
+    const change = document.createElement("span");
+    const changeValue = getChange(pair);
+    change.textContent = `${changeValue >= 0 ? "+" : ""}${changeValue.toFixed(2)}%`;
+    change.classList.toggle("positive", changeValue >= 0);
+    if (changeValue < 0) change.style.color = "var(--red)";
+    stats.append(price, change);
+    button.append(icon, main, stats);
+    button.addEventListener("click", () => selectPair(pair));
+    list.append(button);
+  });
+}
+
+function updateRugCheck(pair) {
+  const rug = pair.rug;
+  const safe = rug?.verified === true;
+  const score = safe ? 100 : rug ? 0 : null;
+  document.getElementById("scoreText").textContent = score === null ? "—" : String(score);
+  document.getElementById("rugScore").textContent = score === null
+    ? "DEMO · UNVERIFIED"
+    : `${score} / 100`;
+  document.getElementById("scoreRing").style.borderColor = safe ? "var(--green)" : "var(--red)";
+  const labels = [
+    ["Liquidity lock", rug?.lockedLiquidityPct >= 80 ? `${rug.lockedLiquidityPct.toFixed(1)}% locked` : "Not verified"],
+    ["Largest holder", rug?.largestHolderPct > 0 ? `${rug.largestHolderPct.toFixed(2)}% of supply` : "Not verified"],
+    ["Authorities", rug?.authoritiesRevoked ? "Mint and freeze revoked" : "Not verified"],
+    ["Risk findings", rug?.risks?.length ? rug.risks.join(", ") : (safe ? "No high-risk findings" : "Not verified")]
+  ];
+  document.querySelectorAll("#rugItems > div").forEach((row, index) => {
+    const [label, detail] = labels[index];
+    row.querySelector(".check").textContent = safe ? "✓" : "!";
+    row.querySelector(".check").classList.toggle("unsafe", !safe);
+    row.querySelector("p").firstChild.textContent = label;
+    row.querySelector("small").textContent = detail;
   });
 }
 
 function selectPair(pair) {
   selectedPair = pair;
+  const price = getPrice(pair);
+  const change = getChange(pair);
   document.getElementById("symbol").textContent = pair.symbol;
-  document.getElementById("tokenIcon").textContent = pair.icon;
-  document.getElementById("contract").textContent = pair.contract;
-  document.getElementById("livePrice").textContent = formatPrice(pair.price);
-  document.getElementById("liveChange").textContent = `+${pair.change.toFixed(2)}%`;
-  document.getElementById("volume").textContent = pair.volume;
-  document.getElementById("high").textContent = pair.high;
-  document.getElementById("low").textContent = pair.low;
-  document.getElementById("vwap").textContent = pair.vwap;
-  document.getElementById("scoreText").textContent = pair.score;
-  document.getElementById("rugScore").textContent = `${pair.score} / 100`;
+  document.getElementById("tokenIcon").textContent = String(pair.symbol || "?").replace("$", "").slice(0, 1);
+  document.getElementById("contract").textContent = getAddress(pair) || "Contract unavailable";
+  document.getElementById("livePrice").textContent = formatPrice(price);
+  document.getElementById("liveChange").textContent = `${change >= 0 ? "+" : ""}${change.toFixed(2)}%`;
+  document.getElementById("liveChange").classList.toggle("positive", change >= 0);
+  document.getElementById("volume").textContent = pair.volume5mUsd
+    ? formatMoney(pair.volume5mUsd)
+    : pair.volume || "—";
+  document.getElementById("high").textContent = pair.high || "—";
+  document.getElementById("low").textContent = pair.low || "—";
+  document.getElementById("vwap").textContent = pair.vwap || "—";
+  updateRugCheck(pair);
   renderPairs();
   drawChart();
-  updateSize(document.querySelector(".size-button.active"));
 }
 
 function drawChart() {
@@ -93,15 +165,13 @@ function drawChart() {
   ctx.beginPath();
   ctx.strokeStyle = "#71a8bc";
   ctx.lineWidth = 1.5;
-  const points = [];
   for (let i = 0; i < 90; i++) {
     const x = i * w / 89;
     const y = h * 0.64 - i * 0.62 + Math.sin(i * 0.23 + seed) * 8;
-    points.push([x, y]);
+    if (i) ctx.lineTo(x, y);
+    else ctx.moveTo(x, y);
   }
-  points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
   ctx.stroke();
-
   ctx.setLineDash([4, 4]);
   ctx.strokeStyle = "#e8c66a";
   ctx.beginPath();
@@ -109,67 +179,183 @@ function drawChart() {
   ctx.setLineDash([]);
   ctx.fillStyle = "#e8c66a";
   ctx.font = "9px Inter, Arial";
-  ctx.fillText("RESISTANCE", w - 78, h * 0.35 - 6);
+  ctx.fillText("ILLUSTRATIVE", w - 80, h * 0.35 - 6);
 }
 
-function updateSize(button) {
-  document.querySelectorAll(".size-button").forEach(b => b.classList.remove("active"));
-  button.classList.add("active");
-  const percent = Number(button.dataset.size);
-  positionSize = equity * percent / 100;
-  document.getElementById("positionPct").textContent = `${percent}% of equity`;
-  document.getElementById("positionValue").textContent = `$${positionSize.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  document.getElementById("buyTotal").textContent = `$${positionSize.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const amount = positionSize / selectedPair.price;
-  document.getElementById("tokenAmount").textContent = `≈ ${amount.toFixed(amount < 1 ? 4 : 3)} ${selectedPair.symbol.replace("$", "")}`;
+async function apiRequest(url, options = {}) {
+  const apiBase = String(document.querySelector('meta[name="lotus-api-base"]')?.content || "").replace(/\/$/, "");
+  const response = await fetch(apiBase ? `${apiBase}${url}` : url, {
+    ...options,
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", ...options.headers }
+  });
+  const contentType = response.headers.get("content-type") || "";
+  const body = contentType.includes("application/json") ? await response.json() : null;
+  if (!response.ok) throw new Error(body?.error || `Backend request failed (${response.status})`);
+  if (!body) throw new Error("Backend returned an invalid response");
+  return body;
 }
 
-document.querySelectorAll(".size-button").forEach(button => {
-  button.addEventListener("click", () => updateSize(button));
+function renderFills(fills = []) {
+  const log = document.getElementById("fillLog");
+  log.replaceChildren();
+  document.getElementById("fillCount").textContent = `${fills.length} FILL${fills.length === 1 ? "" : "S"}`;
+  document.getElementById("logEmpty").hidden = fills.length > 0;
+  fills.slice(0, 6).forEach(fill => {
+    const row = document.createElement("div");
+    row.className = "fill-row";
+    const action = document.createElement("strong");
+    action.textContent = fill.action;
+    if (fill.action === "SELL") action.style.color = "var(--red)";
+    const details = document.createElement("span");
+    details.textContent = `${fill.symbol || fill.address.slice(0, 6)} · ${new Date(fill.createdAt).toLocaleTimeString()}`;
+    const total = document.createElement("b");
+    total.textContent = fill.pnlUsd === undefined ? formatMoney(fill.inputUsd) : formatMoney(fill.pnlUsd);
+    row.append(action, details, total);
+    log.append(row);
+  });
+}
+
+function renderBotState(status) {
+  backendState = status;
+  backendAuthenticated = true;
+  const connected = status.configured && status.liveEnabled;
+  document.getElementById("networkLabel").textContent = "SOLANA MAINNET";
+  document.getElementById("backendStatus").textContent = status.botEnabled ? "BOT ACTIVE" : (connected ? "BOT READY" : "LIVE LOCKED");
+  document.getElementById("botButtonLabel").textContent = status.botEnabled
+    ? "STOP AI BOT"
+    : (connected ? "START AI BOT" : (status.configured ? "ENABLE LIVE IN RENDER" : "SETUP REQUIRED"));
+  document.getElementById("botToggle").disabled = !connected && !status.botEnabled;
+  document.getElementById("connectButton").textContent = "CONNECTED";
+  document.getElementById("connectButtonSecondary").textContent = "CONNECTED";
+
+  const reason = status.botEnabled
+    ? "AI bot running · server risk guards active"
+    : (status.configured
+      ? (status.liveEnabled ? "Ready · start the AI bot" : "Set LIVE_TRADING_ENABLED=true in Render")
+      : `Missing: ${status.missing.join(", ")}`);
+  document.getElementById("stopStatus").textContent = reason;
+  document.getElementById("positionPct").textContent = connected ? "CONFIGURED" : "NOT CONFIGURED";
+  document.getElementById("positionValue").textContent = connected ? `≤ ${formatMoney(status.limits.maxPositionUsd)}` : "LIVE TRADING LOCKED";
+  document.getElementById("tokenAmount").textContent = connected
+    ? `Total cap ${formatMoney(status.limits.maxTotalExposureUsd)}`
+    : "Set caps in Render";
+  document.getElementById("openExposure").textContent = formatMoney(
+    status.positions.reduce((total, position) => total + position.entryUsd, 0)
+  );
+  document.getElementById("realizedPnl").textContent = formatMoney(status.dailyPnlUsd);
+  document.getElementById("equity").textContent = status.walletBalances
+    ? `${status.walletBalances.sol.toFixed(3)} SOL`
+    : "—";
+  document.getElementById("availableBalance").textContent = status.walletBalances
+    ? formatMoney(status.walletBalances.usdc)
+    : "—";
+  document.getElementById("equityNote").textContent = `Dedicated wallet ${status.wallet || "not configured"}`;
+  renderFills(status.fills);
+}
+
+async function refreshState() {
+  try {
+    const status = await apiRequest("/api/state");
+    renderBotState(status);
+    return true;
+  } catch (error) {
+    if (error.message.includes("Authentication required")) {
+      backendAuthenticated = false;
+      backendState = null;
+      document.getElementById("networkLabel").textContent = "DEMO MODE";
+      document.getElementById("backendStatus").textContent = "BOT OFF";
+      document.getElementById("botButtonLabel").textContent = "CONNECT FIRST";
+      document.getElementById("botToggle").disabled = true;
+      document.getElementById("connectButton").textContent = "CONNECT";
+      document.getElementById("connectButtonSecondary").textContent = "CONNECT";
+    }
+    return false;
+  }
+}
+
+async function refreshMarket() {
+  try {
+    const result = await apiRequest("/api/market");
+    if (!Array.isArray(result.pairs) || result.pairs.length === 0) throw new Error("No live market data");
+    pairs = result.pairs.map(pair => ({ ...pair, symbol: `$${pair.symbol}`, chain: "SOL" }));
+    liveMarket = true;
+    const currentAddress = getAddress(selectedPair);
+    selectedPair = pairs.find(pair => getAddress(pair) === currentAddress) || pairs[0];
+    document.getElementById("networkLabel").textContent = "LIVE MARKET · SOL";
+    document.getElementById("volume").previousElementSibling.textContent = "5m volume";
+    selectPair(selectedPair);
+  } catch {
+    if (!liveMarket) {
+      pairs = demoPairs;
+      selectedPair = pairs[0];
+      document.getElementById("networkLabel").textContent = "DEMO MODE";
+      renderPairs();
+      selectPair(selectedPair);
+    }
+  }
+}
+
+const loginDialog = document.getElementById("loginDialog");
+const loginForm = document.getElementById("loginForm");
+const openLogin = () => {
+  if (!loginDialog.open) loginDialog.showModal();
+  document.getElementById("dashboardPassword").focus();
+};
+
+document.getElementById("connectButton").addEventListener("click", openLogin);
+document.getElementById("connectButtonSecondary").addEventListener("click", openLogin);
+document.getElementById("cancelLogin").addEventListener("click", () => loginDialog.close());
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const errorLabel = document.getElementById("loginError");
+  errorLabel.textContent = "";
+  try {
+    await apiRequest("/api/login", {
+      method: "POST",
+      body: JSON.stringify({ password: document.getElementById("dashboardPassword").value })
+    });
+    document.getElementById("dashboardPassword").value = "";
+    loginDialog.close();
+    await refreshState();
+  } catch (error) {
+    errorLabel.textContent = error.message;
+  }
 });
 
-document.getElementById("buyButton").addEventListener("click", () => {
-  if (positionOpen) return;
-  positionOpen = true;
-  fillCount++;
-  document.getElementById("fillCount").textContent = `${fillCount} FILL${fillCount === 1 ? "" : "S"}`;
-  document.getElementById("logEmpty").hidden = true;
-  document.getElementById("fillLog").insertAdjacentHTML("afterbegin", `
-    <div class="fill-row"><strong>BUY</strong><span>${selectedPair.symbol} · ${formatPrice(selectedPair.price)}</span><b>$${positionSize.toFixed(2)}</b></div>
-  `);
-  document.getElementById("buyButton").disabled = true;
-  document.getElementById("buyButton").style.opacity = ".55";
-  document.getElementById("sellButton").disabled = false;
-  document.getElementById("stopStatus").textContent = "Armed · -12.0%";
+document.getElementById("botToggle").addEventListener("click", async () => {
+  if (!backendAuthenticated || !backendState?.configured) return;
+  const action = backendState.botEnabled ? "stop" : "start";
+  try {
+    const status = await apiRequest("/api/bot", {
+      method: "POST",
+      body: JSON.stringify({ action })
+    });
+    renderBotState(status);
+  } catch (error) {
+    document.getElementById("stopStatus").textContent = error.message;
+  }
 });
 
-document.getElementById("sellButton").addEventListener("click", () => {
-  if (!positionOpen) return;
-  positionOpen = false;
-  fillCount++;
-  document.getElementById("fillCount").textContent = `${fillCount} FILLS`;
-  document.getElementById("fillLog").insertAdjacentHTML("afterbegin", `
-    <div class="fill-row"><strong style="color:var(--red)">SELL</strong><span>${selectedPair.symbol} · ${formatPrice(selectedPair.price)}</span><b>$${positionSize.toFixed(2)}</b></div>
-  `);
-  document.getElementById("buyButton").disabled = false;
-  document.getElementById("buyButton").style.opacity = "1";
-  document.getElementById("sellButton").disabled = true;
-  document.getElementById("stopStatus").textContent = "No position";
-});
-
-document.getElementById("refreshScanner").addEventListener("click", event => {
+document.getElementById("refreshScanner").addEventListener("click", async event => {
   event.currentTarget.style.transform = "rotate(180deg)";
   setTimeout(() => event.currentTarget.style.transform = "", 220);
-  drawChart();
+  await refreshMarket();
 });
 
 document.querySelectorAll(".tab").forEach(tab => {
   tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(item => item.classList.remove("active"));
     tab.classList.add("active");
   });
 });
 
 renderPairs();
-drawChart();
+selectPair(selectedPair);
+void refreshState();
+void refreshMarket();
 window.addEventListener("resize", drawChart);
+setInterval(() => {
+  void refreshMarket();
+  if (backendAuthenticated) void refreshState();
+}, 60_000);
