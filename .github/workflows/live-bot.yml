@@ -1,0 +1,61 @@
+name: Live AI trading bot
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lotus-live-bot
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      LIVE_TRADING_ENABLED: ${{ secrets.LIVE_TRADING_ENABLED }}
+      SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+      TRADING_WALLET_SECRET_KEY: ${{ secrets.TRADING_WALLET_SECRET_KEY }}
+      TRADING_WALLET_PUBLIC_KEY: ${{ secrets.TRADING_WALLET_PUBLIC_KEY }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      AI_MODEL: ${{ secrets.AI_MODEL }}
+      AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
+      JUPITER_API_KEY: ${{ secrets.JUPITER_API_KEY }}
+      JUPITER_API_BASE: ${{ secrets.JUPITER_API_BASE }}
+      MAX_POSITION_USD: ${{ secrets.MAX_POSITION_USD }}
+      MAX_TOTAL_EXPOSURE_USD: ${{ secrets.MAX_TOTAL_EXPOSURE_USD }}
+      MAX_DAILY_LOSS_USD: ${{ secrets.MAX_DAILY_LOSS_USD }}
+      MAX_SLIPPAGE_BPS: ${{ secrets.MAX_SLIPPAGE_BPS }}
+      MAX_PRICE_IMPACT_PCT: ${{ secrets.MAX_PRICE_IMPACT_PCT }}
+      MIN_LIQUIDITY_USD: ${{ secrets.MIN_LIQUIDITY_USD }}
+      BOT_STATE_FILE: .lotus-state/state.json
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run live bot
+        run: node scripts/live-bot.js
+
+      - name: Persist non-secret bot state
+        if: always()
+        run: |
+          git config user.name "lotus-live-bot"
+          git config user.email "lotus-live-bot@users.noreply.github.com"
+          git add .lotus-state/state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update bot position state"
+            git push
+          fi
