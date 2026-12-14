@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🪷</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark"><span></span></div>
+          <div>
+            <div class="brand-name">🪷</div>
+            <div class="brand-sub">TRADE DESK</div>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="Primary">
+          <button class="tab active" data-view="desk">Desk</button>
+          <button class="tab" data-view="scanner">Scanner</button>
+          <button class="tab" data-view="positions">Positions</button>
+        </nav>
+        <div class="status">
+          <span class="status-dot"></span>
+          <span>MAINNET</span>
+          <strong>14:32:08 UTC</strong>
+        </div>
+      </header>
+
+      <main>
+        <section class="metric-strip">
+          <article>
+            <span>Net equity</span>
+            <strong id="equity">$24,816.42</strong>
+            <em class="positive">+$1,284.20 today</em>
+          </article>
+          <article>
+            <span>Available</span>
+            <strong>$8,420.18</strong>
+            <em>33.9% of equity</em>
+          </article>
+          <article>
+            <span>Open risk</span>
+            <strong>$2,014.40</strong>
+            <em>8.1% exposure</em>
+          </article>
+          <article>
+            <span>Realized P&amp;L</span>
+            <strong class="positive">+$684.32</strong>
+            <em>3 wins / 1 loss</em>
+          </article>
+        </section>
+
+        <section class="workspace">
+          <aside class="scanner-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="eyebrow">LIVE FEED</span>
+                <h2>Scanner</h2>
+              </div>
+              <button class="icon-button" id="refreshScanner" aria-label="Refresh scanner">↻</button>
+            </div>
+            <div class="scanner-controls">
+              <label>
+                <span>Window</span>
+                <select id="windowSelect">
+                  <option>1 minute</option>
+                  <option>5 minutes</option>
+                  <option>15 minutes</option>
+                </select>
+              </label>
+              <label>
+                <span>Liquidity</span>
+                <select id="liquiditySelect">
+                  <option>$50K+</option>
+                  <option>$100K+</option>
+                  <option>$250K+</option>
+                </select>
+              </label>
+            </div>
+            <div class="pair-list" id="pairList"></div>
+          </aside>
+
+          <section class="trade-panel">
+            <div class="pair-header">
+              <div class="pair-title">
+                <div class="token-icon" id="tokenIcon">S</div>
+                <div>
+                  <div class="symbol-row">
+                    <h1 id="symbol">$SOL</h1>
+                    <span class="chain">SOL</span>
+                  </div>
+                  <div class="contract" id="contract">So11111111111111111111111111111111111111112</div>
+                </div>
+              </div>
+              <div class="pair-price">
+                <strong id="livePrice">$184.27</strong>
+                <span class="positive" id="liveChange">+4.82%</span>
+              </div>
+            </div>
+
+            <div class="chart-and-check">
+              <div class="chart-wrap">
+                <div class="chart-toolbar">
+                  <div class="range-tabs">
+                    <button>1M</button>
+                    <button class="active">5M</button>
+                    <button>15M</button>
+                    <button>1H</button>
+                  </div>
+                  <div class="chart-legend">
+                    <span><i class="green"></i> Volume</span>
+                    <span><i class="blue"></i> VWAP</span>
+                  </div>
+                </div>
+                <canvas id="chart" width="720" height="280"></canvas>
+                <div class="chart-stats">
+                  <div><span>24h volume</span><strong id="volume">$18.42M</strong></div>
+                  <div><span>High</span><strong id="high">$186.91</strong></div>
+                  <div><span>Low</span><strong id="low">$175.20</strong></div>
+                  <div><span>VWAP</span><strong id="vwap">$181.44</strong></div>
+                </div>
+              </div>
+
+              <aside class="rug-panel">
+                <div class="rug-header">
+                  <span class="eyebrow">RUG CHECK</span>
+                  <span class="score" id="rugScore">92 / 100</span>
+                </div>
+                <div class="score-ring" id="scoreRing">
+                  <div>
+                    <strong id="scoreText">92</strong>
+                    <span>SAFE</span>
+                  </div>
+                </div>
+                <div class="rug-items" id="rugItems">
+                  <div><span class="check">✓</span><p>Liquidity locked<small>$1.84M · 365 days</small></p></div>
+                  <div><span class="check">✓</span><p>Top wallet<small>4.2% of supply</small></p></div>
+                  <div><span class="check">✓</span><p>Mint revoked<small>Authority disabled</small></p></div>
+                  <div><span class="check">✓</span><p>Tax compliant<small>Buy 0.0% · Sell 0.0%</small></p></div>
+                </div>
+              </aside>
+            </div>
+
+            <div class="order-strip">
+              <div class="momentum">
+                <div class="section-label">
+                  <span>Momentum</span>
+                  <strong id="momentumLabel" class="positive">BREAKOUT CONFIRMED</strong>
+                </div>
+                <div class="momentum-bar"><span id="momentumBar"></span></div>
+                <div class="momentum-meta">
+                  <span>Resistance $182.40</span>
+                  <span id="momentumPct">+4.82% 5m</span>
+                </div>
+              </div>
+
+              <div class="position-size">
+                <div class="section-label"><span>Position size</span><strong id="positionPct">2.5% of equity</strong></div>
+                <div class="size-row">
+                  <button class="size-button active" data-size="1.0">1%</button>
+                  <button class="size-button" data-size="1.5">1.5%</button>
+                  <button class="size-button active" data-size="2.5">2.5%</button>
+                  <button class="size-button" data-size="5.0">5%</button>
+                </div>
+                <div class="size-value"><strong id="positionValue">$620.41</strong><span id="tokenAmount">≈ 3.367 SOL</span></div>
+              </div>
+
+              <div class="execute">
+                <button id="buyButton" class="buy-button"><span>BUY</span><strong id="buyTotal">$620.41</strong></button>
+                <button id="sellButton" class="sell-button" disabled>SELL</button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <section class="guard-section">
+          <article class="guard-card">
+            <div class="guard-title"><span class="guard-icon">⌁</span><div><span>STOP GUARD</span><strong id="stopStatus">No position</strong></div></div>
+            <div class="guard-values">
+              <div><span>Hard stop</span><strong>-12.0%</strong></div>
+              <div><span>Trail activation</span><strong>+25.0%</strong></div>
+              <div><span>Peak trail</span><strong>30% off</strong></div>
+            </div>
+          </article>
+          <article class="log-card">
+            <div class="log-heading"><span>EXECUTION LOG</span><span id="fillCount">0 FILLS</span></div>
+            <div class="log-empty" id="logEmpty">No fills this session</div>
+            <div class="fill-log" id="fillLog"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+    <script src="./app.js"></script>
+  </body>
+</html>
