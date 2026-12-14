@@ -32,7 +32,7 @@ button { cursor: pointer; }
   height: 68px;
   border-bottom: 1px solid var(--line);
   display: grid;
-  grid-template-columns: 260px 1fr 260px;
+  grid-template-columns: 260px 1fr 360px;
   align-items: center;
   padding: 0 28px;
   background: #0c0e10;
@@ -65,6 +65,10 @@ button { cursor: pointer; }
 .status { justify-self: end; display: flex; align-items: center; gap: 8px; font-size: 10px; letter-spacing: 1px; }
 .status strong { color: var(--muted); margin-left: 8px; font-weight: 500; }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+.connect-button {
+  margin-left: 8px; height: 30px; border: 1px solid #3b6542; background: #142019;
+  color: var(--green); padding: 0 11px; font-size: 8px; letter-spacing: 1px;
+}
 
 main { padding: 16px 28px 24px; }
 .metric-strip {
@@ -238,3 +242,22 @@ main { padding: 16px 28px 24px; }
 .fill-row { height: 31px; display: grid; grid-template-columns: 42px 1fr auto; align-items: center; border-bottom: 1px solid var(--line); font-size: 9px; }
 .fill-row strong { color: var(--green); }
 .fill-row span { color: var(--muted); }
+
+dialog {
+  width: min(420px, calc(100vw - 32px)); border: 1px solid var(--line); padding: 24px;
+  background: #101516; color: var(--text); box-shadow: 0 18px 70px #000b;
+}
+dialog::backdrop { background: #000b; }
+dialog h2 { margin: 0 0 10px; font-size: 18px; }
+dialog p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+dialog label { display: block; margin: 18px 0 7px; color: var(--muted); font-size: 10px; text-transform: uppercase; }
+dialog input {
+  width: 100%; height: 38px; border: 1px solid var(--line); background: #090b0d;
+  color: var(--text); padding: 0 10px;
+}
+dialog .login-error { min-height: 15px; color: var(--red); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.dialog-actions button { min-height: 34px; padding: 0 14px; border: 1px solid var(--line); }
+.dialog-actions .buy-button { border: 0; }
+.buy-button:disabled { opacity: .45; cursor: not-allowed; }
+.check.unsafe { background: #3a2020; color: var(--red); }
