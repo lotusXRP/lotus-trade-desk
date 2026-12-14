@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="lotus-api-base" content="" />
     <title>🪷</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -23,32 +24,33 @@
         </nav>
         <div class="status">
           <span class="status-dot"></span>
-          <span>MAINNET</span>
-          <strong>14:32:08 UTC</strong>
+          <span id="networkLabel">DEMO MODE</span>
+          <strong id="backendStatus">BOT OFF</strong>
+          <button class="connect-button" id="connectButton">CONNECT</button>
         </div>
       </header>
 
       <main>
         <section class="metric-strip">
           <article>
-            <span>Net equity</span>
-            <strong id="equity">$24,816.42</strong>
-            <em class="positive">+$1,284.20 today</em>
+            <span>Wallet equity</span>
+            <strong id="equity">—</strong>
+            <em id="equityNote">Connect the live backend</em>
           </article>
           <article>
             <span>Available</span>
-            <strong>$8,420.18</strong>
-            <em>33.9% of equity</em>
+            <strong id="availableBalance">—</strong>
+            <em>USDC balance</em>
           </article>
           <article>
             <span>Open risk</span>
-            <strong>$2,014.40</strong>
-            <em>8.1% exposure</em>
+            <strong id="openExposure">—</strong>
+            <em>Tracked positions</em>
           </article>
           <article>
             <span>Realized P&amp;L</span>
-            <strong class="positive">+$684.32</strong>
-            <em>3 wins / 1 loss</em>
+            <strong id="realizedPnl">—</strong>
+            <em>Today, realized</em>
           </article>
         </section>
 
@@ -110,8 +112,8 @@
                     <button>1H</button>
                   </div>
                   <div class="chart-legend">
-                    <span><i class="green"></i> Volume</span>
-                    <span><i class="blue"></i> VWAP</span>
+                      <span><i class="green"></i> Illustrative volume</span>
+                      <span><i class="blue"></i> Illustrative VWAP</span>
                   </div>
                 </div>
                 <canvas id="chart" width="720" height="280"></canvas>
@@ -157,19 +159,13 @@
               </div>
 
               <div class="position-size">
-                <div class="section-label"><span>Position size</span><strong id="positionPct">2.5% of equity</strong></div>
-                <div class="size-row">
-                  <button class="size-button active" data-size="1.0">1%</button>
-                  <button class="size-button" data-size="1.5">1.5%</button>
-                  <button class="size-button active" data-size="2.5">2.5%</button>
-                  <button class="size-button" data-size="5.0">5%</button>
-                </div>
-                <div class="size-value"><strong id="positionValue">$620.41</strong><span id="tokenAmount">≈ 3.367 SOL</span></div>
+                <div class="section-label"><span>Server-enforced cap</span><strong id="positionPct">NOT CONFIGURED</strong></div>
+                <div class="size-value"><strong id="positionValue">LIVE TRADING LOCKED</strong><span id="tokenAmount">Set caps in Render</span></div>
               </div>
 
               <div class="execute">
-                <button id="buyButton" class="buy-button"><span>BUY</span><strong id="buyTotal">$620.41</strong></button>
-                <button id="sellButton" class="sell-button" disabled>SELL</button>
+                <button id="botToggle" class="buy-button" disabled><span>AI BOT</span><strong id="botButtonLabel">CONNECT FIRST</strong></button>
+                <button id="connectButtonSecondary" class="sell-button">CONNECT</button>
               </div>
             </div>
           </section>
@@ -177,7 +173,7 @@
 
         <section class="guard-section">
           <article class="guard-card">
-            <div class="guard-title"><span class="guard-icon">⌁</span><div><span>STOP GUARD</span><strong id="stopStatus">No position</strong></div></div>
+            <div class="guard-title"><span class="guard-icon">⌁</span><div><span>STOP GUARD</span><strong id="stopStatus">Live mode disabled</strong></div></div>
             <div class="guard-values">
               <div><span>Hard stop</span><strong>-12.0%</strong></div>
               <div><span>Trail activation</span><strong>+25.0%</strong></div>
@@ -186,12 +182,25 @@
           </article>
           <article class="log-card">
             <div class="log-heading"><span>EXECUTION LOG</span><span id="fillCount">0 FILLS</span></div>
-            <div class="log-empty" id="logEmpty">No fills this session</div>
+            <div class="log-empty" id="logEmpty">Connect the Render bot to see real fills</div>
             <div class="fill-log" id="fillLog"></div>
           </article>
         </section>
       </main>
     </div>
+    <dialog id="loginDialog">
+      <form id="loginForm">
+        <h2>Connect AI bot</h2>
+        <p>Enter the dashboard password configured in Render. The wallet key stays server-side.</p>
+        <label for="dashboardPassword">Dashboard password</label>
+        <input id="dashboardPassword" name="password" type="password" autocomplete="current-password" required />
+        <p class="login-error" id="loginError" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="sell-button" id="cancelLogin">Cancel</button>
+          <button type="submit" class="buy-button">Connect</button>
+        </div>
+      </form>
+    </dialog>
     <script src="./app.js"></script>
   </body>
 </html>
